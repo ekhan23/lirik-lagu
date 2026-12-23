@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kinetic Lyrics — Spotify × Claude</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk & Playfair/Merriweather for Highlighter book mode -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Lora:ital,wght@0,400;0,600;1,400&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #050505;
+        }
+
+        /* Animations */
+        @keyframes popBounce {
+            0% { transform: scale(0.75) translateY(18px); opacity: 0; }
+            60% { transform: scale(1.06) translateY(-4px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        @keyframes letterDrop {
+            0% { transform: translateY(-40px) scale(1.3); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        @keyframes driftGrid {
+            0% { transform: translate3d(0, 0, 0) rotate(-6deg); }
+            50% { transform: translate3d(-40px, -20px, 0) rotate(-6deg); }
+            100% { transform: translate3d(0, 0, 0) rotate(-6deg); }
+        }
+        @keyframes pulseTile {
+            0%, 100% { opacity: 0.16; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(1.03); }
+        }
+        @keyframes speedLine {
+            0% { transform: rotate(var(--angle)) translateX(80px) scaleX(0.4); opacity: 0; }
+            40% { opacity: 0.7; }
+            100% { transform: rotate(var(--angle)) translateX(65vw) scaleX(1.8); opacity: 0; }
+        }
+        @keyframes markerSweep {
+            0% { background-size: 0% 100%; }
+            100% { background-size: 100% 100%; }
+        }
+        @keyframes crimsonEcho {
+            0% { transform: scale(0.9); opacity: 0.9; filter: blur(0px); }
+            100% { transform: scale(1.32); opacity: 0; filter: blur(10px); }
+        }
+        @keyframes boxSnap {
+            0% { transform: scale(0.85) rotate(-2deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .anim-pop {
+            animation: popBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .anim-letter {
+            animation: letterDrop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .anim-box {
+            animation: boxSnap 0.32s cubic-bezier(0.2, 1.2, 0.4, 1) forwards;
+        }
+
+        /* Theme 1: Acid Yellow */
+        .theme-acid {
+            background-color: #eeff00;
+            color: #1118ff;
+        }
+        .theme-acid .giant-letter {
+            color: #0b0b0b;
+            font-size: clamp(9rem, 34vw, 28rem);
+            line-height: 0.85;
+            font-weight: 900;
+            letter-spacing: -0.06em;
+        }
+
+        /* Theme 2: Tiled Grid */
+        .theme-grid {
+            background-color: #f8f9fc;
+            color: #0d1eff;
+        }
+        .grid-bg-layer {
+            position: absolute;
+            inset: -25%;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: center;
+            justify-content: center;
+            gap: 1.25rem 2.2rem;
+            animation: driftGrid 9s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .grid-tile-word {
+            font-weight: 900;
+            font-size: clamp(1.4rem, 3.8vw, 3.5rem);
+            text-transform: uppercase;
+            letter-spacing: -0.03em;
+            color: #0d1eff;
+            animation: pulseTile 2.4s ease-in-out infinite;
+        }
+
+        /* Theme 3: Radial Dark */
+        .theme-radial {
+            background: radial-gradient(circle at center, #141926 0%, #050507 70%);
+            color: #ffffff;
+        }
+        .speed-line {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 140px;
+            height: 2px;
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.75) 50%, rgba(255,255,255,0) 100%);
+            transform-origin: left center;
+            animation: speedLine 1.4s linear infinite;
+            pointer-events: none;
+        }
+        .radial-glow-text {
+            text-shadow: 0 0 28px rgba(255, 255, 255, 0.45), 0 0 70px rgba(120, 170, 255, 0.28);
+        }
+
+        /* Theme 4: Highlighter Book Page */
+        .theme-highlighter {
+            background-color: #fbfaf6;
+            color: #1c1917;
+            font-family: 'Lora', Georgia, serif;
+        }
+        .book-bg-text {
+            color: rgba(28, 25, 23, 0.14);
+            font-size: clamp(1rem, 2.2vw, 1.85rem);
+            line-height: 1.75;
+            text-align: justify;
+        }
+        .highlighter-mark {
+            background-image: linear-gradient(transparent 10%, #eeff00 10%, #eeff00 92%, transparent 92%);
+            background-repeat: no-repeat;
+            background-size: 100% 100%;
+            animation: markerSweep 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            padding: 0 0.2em;
+            border-radius: 4px;
+            color: #0b0b0b;
+            font-weight: 600;
+        }
+
+        /* Theme 5: Electric Blue Box */
+        .theme-bluebox {
+            background-color: #0f20ff;
+            color: #ffffff;
+        }
+        .electric-word-box {
+            border: 3px solid #eeff00;
+            box-shadow: 6px 6px 0px rgba(255,255,255,0.9);
+            padding: 0.2em 0.55em;
+            display: inline-block;
+            background: rgba(15, 32, 255, 0.85);
+            color: #ffffff;
+        }
+        .electric-word-box.alt {
+            border-color: #ffffff;
+            box-shadow: 6px 6px 0px #eeff00;
+            color: #eeff00;
+        }
+
+        /* Theme 6: Crimson Glow */
+        .theme-crimson {
+            background: radial-gradient(circle at center, #26050c 0%, #070204 75%);
+            color: #ffffff;
+        }
+        .crimson-main {
+            text-shadow: 0 0 25px rgba(255, 30, 66, 0.85), 0 0 60px rgba(255, 0, 51, 0.55);
+        }
+        .crimson-echo {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 30, 66, 0.65);
+            pointer-events: none;
+            animation: crimsonEcho 0.9s ease-out infinite;
+        }
+
+        /* Floating HUD auto-hide transition */
+        .hud-container {
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        .hud-hidden {
+            opacity: 0;
+            transform: translateY(18px);
+            pointer-events: none;
+        }
+        .hud-top-hidden {
+            opacity: 0;
+            transform: translateY(-14px);
+            pointer-events: none;
+        }
+
+        /* BPM Beat Pulse & Metronome Indicators */
+        #stage {
+            transition: background-color 0.3s ease, transform 0.08s ease-out;
+        }
+        .beat-dot {
+            transition: transform 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease;
+        }
+        .beat-dot.active {
+            transform: scale(1.45);
+            background-color: #eeff00;
+            box-shadow: 0 0 10px rgba(238, 255, 0, 0.9);
+        }
+        .beat-dot.downbeat {
+            background-color: #ff2a55;
+            box-shadow: 0 0 12px rgba(255, 42, 85, 0.95);
+        }
+
+        /* Custom scrollbar for modal */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 999px; }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+    <!-- Main Full-Screen Kinetic Canvas Stage -->
+    <main id="stage" class="relative w-full h-full flex items-center justify-center overflow-hidden transition-colors duration-300 theme-acid">
+        <!-- Dynamic Background Layer (Speed lines / Tiled Grid / Book Paragraph) -->
+        <div id="bg-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+        <!-- Foreground Active Lyric Display -->
+        <div id="lyric-layer" class="relative z-10 w-full max-w-6xl px-6 sm:px-12 text-center flex flex-col items-center justify-center">
+            <!-- Rendered by JS -->
+        </div>
+    </main>
+
+    <!-- Top Floating Track / Status Bar (Auto-hides with HUD) -->
+    <header id="hud-top" class="hud-container fixed top-4 left-4 right-4 z-30 flex items-center justify-between gap-3 pointer-events-none">
+        <!-- Track Info Pill -->
+        <div class="pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-black/65 backdrop-blur-xl border border-white/15 text-white shadow-2xl max-w-[70vw]">
+            <div id="status-dot" class="w-2.5 h-2.5 rounded-full bg-lime-400 animate-pulse shrink-0"></div>
+            <div class="min-w-0">
+                <div id="track-title" class="text-xs sm:text-sm font-bold truncate leading-tight">Mode Demo — Spotify × Claude</div>
+                <div id="track-artist" class="text-[11px] text-white/65 truncate">Auto Kinetic Typography • 6 Gaya Visual</div>
+            </div>
+        </div>
+
+        <!-- Right Quick Actions -->
+        <div class="pointer-events-auto flex items-center gap-2">
+            <span id="second-screen-badge" class="hidden px-3 py-1.5 rounded-full text-[11px] font-bold bg-blue-600/90 text-white border border-white/20 backdrop-blur-md">
+                Layar Kedua Aktif
+            </span>
+            <button id="btn-embed-toggle" title="Tampilkan / Sembunyikan Spotify Embed Player" class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-black/65 hover:bg-black/85 backdrop-blur-xl border border-white/15 text-white text-xs font-semibold transition shadow-xl">
+                <i data-lucide="music" class="w-4 h-4 text-[#1DB954]"></i>
+                <span class="hidden sm:inline">Embed</span>
+            </button>
+            <button id="btn-lyrics-modal" title="Tempel Link Spotify atau Lirik Manual" class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-black/65 hover:bg-black/85 backdrop-blur-xl border border-white/15 text-white text-xs font-semibold transition shadow-xl">
+                <i data-lucide="file-text" class="w-4 h-4 text-[#eeff00]"></i>
+                <span class="hidden sm:inline">Lirik / Link</span>
+            </button>
+            <button id="btn-second-screen" title="Buka Layar Kedua (Dual-Screen Sync)" class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-black/65 hover:bg-black/85 backdrop-blur-xl border border-white/15 text-white text-xs font-semibold transition shadow-xl">
+                <i data-lucide="monitor" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Layar Kedua</span>
+            </button>
+            <button id="btn-spotify-modal" class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-extrabold transition shadow-xl">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+                <span id="spotify-btn-label">Connect Spotify</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Floating Mini Spotify Embed Player (Top-Right / Bottom-Right Corner) -->
+    <div id="embed-container" class="hidden fixed bottom-28 right-4 z-40 w-[300px] sm:w-[340px] rounded-2xl bg-black/85 backdrop-blur-2xl border border-white/20 shadow-2xl overflow-hidden transition-all">
+        <div class="flex items-center justify-between px-3 py-2 bg-white/5 border-b border-white/10">
+            <span class="text-[11px] font-bold text-white/90 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#1DB954]"></span>
+                Spotify Embed Player
+            </span>
+            <button id="btn-close-embed" class="p-1 rounded-lg hover:bg-white/15 text-white/70 hover:text-white transition">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+        <iframe id="spotify-embed-iframe"
+            style="border-radius:0 0 12px 12px"
+            src="https://open.spotify.com/embed/track/35o9a4iAfLl5jRmqMX9c1D?utm_source=generator&theme=0"
+            width="100%" height="152" frameBorder="0"
+            allowfullscreen=""
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"></iframe>
+    </div>
+
+    <!-- Bottom Floating Glassmorphic Control HUD -->
+    <footer id="hud-bottom" class="hud-container fixed bottom-5 left-1/2 -translate-x-1/2 z-30 w-[95vw] max-w-4xl">
+        <div class="rounded-3xl bg-black/70 backdrop-blur-2xl border border-white/15 p-3 sm:p-4 text-white shadow-2xl flex flex-col gap-3">
+            <!-- Progress Bar -->
+            <div class="flex items-center gap-3">
+                <span id="time-current" class="text-[11px] font-mono text-white/70 w-10 text-right">0:00</span>
+                <div class="relative flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-[#eeff00] rounded-full transition-all duration-150" style="width: 0%;"></div>
+                </div>
+                <span id="time-duration" class="text-[11px] font-mono text-white/70 w-10">0:30</span>
+            </div>
+
+            <!-- Main Controls Row -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- Playback Buttons -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button id="btn-prev" title="Baris Sebelumnya (←)" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                        <i data-lucide="skip-back" class="w-4 h-4"></i>
+                    </button>
+                    <button id="btn-play" title="Putar / Jeda (Spasi)" class="p-2.5 sm:px-4 rounded-xl bg-white text-black hover:bg-[#eeff00] font-bold flex items-center gap-1.5 transition">
+                        <i id="play-icon" data-lucide="pause" class="w-4 h-4"></i>
+                        <span id="play-label" class="text-xs hidden sm:inline">Jeda</span>
+                    </button>
+                    <button id="btn-next" title="Baris Berikutnya (→)" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                        <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                    </button>
+                    <button id="btn-autocycle" title="Ganti Gaya Otomatis" class="ml-1 px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-[#eeff00]/20 border-[#eeff00] text-[#eeff00]">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Auto Cycle</span>
+                    </button>
+                </div>
+
+                <!-- 6 Mode Selector Pills -->
+                <div id="mode-pills" class="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
+                    <button data-mode="0" class="mode-pill px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/25 transition whitespace-nowrap">1. Acid</button>
+                    <button data-mode="1" class="mode-pill px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/25 transition whitespace-nowrap">2. Grid</button>
+                    <button data-mode="2" class="mode-pill px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/25 transition whitespace-nowrap">3. Radial</button>
+                    <button data-mode="3" class="mode-pill px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/25 transition whitespace-nowrap">4. Highlight</button>
+                    <button data-mode="4" class="mode-pill px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/25 transition whitespace-nowrap">5. Blue Box</button>
+                    <button data-mode="5" class="mode-pill px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/25 transition whitespace-nowrap">6. Crimson</button>
+                </div>
+
+                <!-- Fullscreen Button -->
+                <button id="btn-fullscreen" title="Layar Penuh (F)" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                    <i data-lucide="maximize" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- BPM, Tap Tempo, Metronome & Sync Offset Row -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px]">
+                <!-- BPM & Tap Tempo -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5 bg-white/5 px-2.5 py-1 rounded-xl border border-white/10">
+                        <span class="font-bold text-white/60">BPM</span>
+                        <input id="bpm-slider" type="range" min="40" max="220" value="120" class="w-20 sm:w-24 accent-[#eeff00] cursor-pointer">
+                        <input id="bpm-input" type="number" min="40" max="220" value="120" class="w-12 bg-black/60 border border-white/15 rounded-md px-1 py-0.5 text-center font-mono text-[#eeff00] outline-none">
+                    </div>
+                    <button id="btn-tap-tempo" title="Ketuk mengikuti irama lagu (Tombol T)" class="px-2.5 py-1.5 rounded-xl bg-[#eeff00]/15 hover:bg-[#eeff00]/30 border border-[#eeff00]/50 text-[#eeff00] font-extrabold transition active:scale-95">
+                        TAP (T)
+                    </button>
+                    <!-- 4-Beat Visual Metronome -->
+                    <div id="beat-indicator" class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-black/40 border border-white/10" title="Indikator Ketukan (1-2-3-4)">
+                        <span class="beat-dot w-2 h-2 rounded-full bg-white/25"></span>
+                        <span class="beat-dot w-2 h-2 rounded-full bg-white/25"></span>
+                        <span class="beat-dot w-2 h-2 rounded-full bg-white/25"></span>
+                        <span class="beat-dot w-2 h-2 rounded-full bg-white/25"></span>
+                        <span id="beat-number" class="font-mono text-[10px] text-white/70 w-3 text-center">1</span>
+                    </div>
+                </div>
+
+                <!-- Fine Sync Offset & Nudge Controls -->
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <div class="flex items-center gap-1 bg-white/5 px-2 py-1 rounded-xl border border-white/10" title="Geser Posisi Lagu (-1d / +1d)">
+                        <button id="btn-nudge-back" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 font-mono transition">-1s</button>
+                        <button id="btn-nudge-fwd" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 font-mono transition">+1s</button>
+                    </div>
+                    <div class="flex items-center gap-1 bg-white/5 px-2 py-1 rounded-xl border border-white/10" title="Offset Delay Lirik (-500ms hingga +500ms)">
+                        <span class="text-white/60 font-semibold">Offset:</span>
+                        <button id="btn-offset-minus" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 font-mono transition">-0.1s</button>
+                        <span id="offset-display" class="font-mono text-[#eeff00] w-12 text-center">0ms</span>
+                        <button id="btn-offset-plus" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 font-mono transition">+0.1s</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Spotify Connect Modal (OAuth 2.0 PKCE) -->
+    <div id="spotify-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div class="w-full max-w-lg rounded-3xl bg-[#121212] border border-white/15 text-white shadow-2xl overflow-hidden">
+            <div class="p-6 flex flex-col gap-4">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-black tracking-tight flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#1DB954]"></span>
+                            Hubungkan Spotify (PKCE)
+                        </h2>
+                        <p class="text-xs text-white/60 mt-1">Sinkronkan lagu yang sedang diputar di Spotify & lirik LRC otomatis dari LRCLIB.</p>
+                    </div>
+                    <button id="close-modal" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Steps -->
+                <div class="text-xs text-white/80 space-y-2 bg-white/5 p-4 rounded-2xl border border-white/10">
+                    <p><strong>1.</strong> Buka <a href="https://developer.spotify.com/dashboard" target="_blank" class="text-[#1DB954] underline font-semibold">Spotify Developer Dashboard</a> dan buat aplikasi baru.</p>
+                    <p><strong>2.</strong> Tambahkan <strong>Redirect URI</strong> persis seperti di bawah ini ke pengaturan aplikasi Spotify Anda:</p>
+                    <div class="flex items-center gap-2 mt-1">
+                        <input id="redirect-uri-input" type="text" readonly class="flex-1 bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-[11px] font-mono text-[#eeff00] outline-none">
+                        <button id="btn-copy-uri" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition whitespace-nowrap">Salin</button>
+                    </div>
+                    <p class="pt-1"><strong>3.</strong> Salin <strong>Client ID</strong> aplikasi Anda dan tempelkan di bawah ini.</p>
+                </div>
+
+                <!-- Client ID Input -->
+                <div class="space-y-1.5">
+                    <label for="spotify-client-id" class="text-xs font-semibold text-white/80">Spotify Client ID</label>
+                    <input id="spotify-client-id" type="text" placeholder="Contoh: a1b2c3d4e5f6g7h8i9j0..." class="w-full bg-black/70 border border-white/20 focus:border-[#1DB954] rounded-2xl px-4 py-3 text-sm outline-none transition">
+                </div>
+
+                <!-- Feedback Message Box -->
+                <div id="modal-msg" class="hidden text-xs px-3 py-2 rounded-xl font-medium"></div>
+
+                <!-- Actions -->
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button id="btn-disconnect" class="hidden px-4 py-2.5 rounded-2xl bg-red-500/20 hover:bg-red-500/35 text-red-300 text-xs font-bold transition mr-auto">
+                        Putuskan Koneksi
+                    </button>
+                    <button id="btn-cancel-modal" class="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">
+                        Batal
+                    </button>
+                    <button id="btn-start-oauth" class="px-5 py-2.5 rounded-2xl bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-extrabold transition shadow-lg">
+                        Otorisasi Spotify
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Song Link & Manual Lyrics Modal -->
+    <div id="lyrics-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div class="w-full max-w-2xl rounded-3xl bg-[#121212] border border-white/15 text-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="p-5 sm:p-6 flex flex-col gap-4 overflow-y-auto">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-black tracking-tight flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-[#eeff00]"></span>
+                            Universal Spotify Link & Pencarian Lirik
+                        </h2>
+                        <p class="text-xs text-white/60 mt-1">Tambahkan lirik dari link <strong>open.spotify.com</strong> mana pun, cari langsung di LRCLIB, atau tempel lirik manual.</p>
+                    </div>
+                    <button id="close-lyrics-modal" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="space-y-1.5">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-white/50">Pilihan Cepat Lagu</div>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="btn-load-featured" class="px-3 py-1.5 rounded-xl bg-[#1DB954]/20 hover:bg-[#1DB954]/35 border border-[#1DB954]/40 text-[#1ed760] text-xs font-bold transition flex items-center gap-1.5">
+                            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+                            Spotify #35o9a4iAf...
+                        </button>
+                        <button data-preset="Evaluasi Hindia" class="preset-search-btn px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition">
+                            Hindia — Evaluasi
+                        </button>
+                        <button data-preset="Monokrom Tulus" class="preset-search-btn px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition">
+                            Tulus — Monokrom
+                        </button>
+                        <button data-preset="Sialan Juicy Luicy" class="preset-search-btn px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition">
+                            Juicy Luicy — Sialan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 1. Universal Spotify Link Input -->
+                <div class="space-y-1.5 bg-white/5 p-3.5 rounded-2xl border border-white/10">
+                    <label for="spotify-link-input" class="text-xs font-bold text-white/90 flex items-center gap-1.5">
+                        <i data-lucide="link" class="w-3.5 h-3.5 text-[#1DB954]"></i>
+                        Tempel Link Spotify (Semua Format)
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="spotify-link-input" type="text" placeholder="https://open.spotify.com/track/... atau spotify:track:..." class="flex-1 bg-black/70 border border-white/20 focus:border-[#1DB954] rounded-xl px-3.5 py-2.5 text-xs outline-none transition">
+                        <button id="btn-fetch-spotify-link" class="px-4 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-extrabold transition whitespace-nowrap">
+                            Muat & Cari Lirik
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Direct LRCLIB Song / Artist Search Bar -->
+                <div class="space-y-2 bg-white/5 p-3.5 rounded-2xl border border-white/10">
+                    <label for="lrclib-search-input" class="text-xs font-bold text-white/90 flex items-center gap-1.5">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-[#eeff00]"></i>
+                        Cari Judul Lagu / Artis Langsung (LRCLIB)
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="lrclib-search-input" type="text" placeholder="Ketik judul lagu atau nama artis..." class="flex-1 bg-black/70 border border-white/20 focus:border-[#eeff00] rounded-xl px-3.5 py-2.5 text-xs outline-none transition">
+                        <button id="btn-search-lrclib" class="px-4 py-2.5 rounded-xl bg-white hover:bg-[#eeff00] text-black text-xs font-extrabold transition whitespace-nowrap">
+                            Cari
+                        </button>
+                    </div>
+                    <div id="lrclib-results" class="hidden max-h-44 overflow-y-auto space-y-1.5 pt-1 pr-1"></div>
+                </div>
+
+                <!-- 3. Collapsible Manual Lyrics & .LRC Editor -->
+                <details id="manual-lyrics-details" class="group bg-white/5 rounded-2xl border border-white/10 overflow-hidden">
+                    <summary class="cursor-pointer px-4 py-3 text-xs font-bold text-white/90 flex items-center justify-between select-none hover:bg-white/5 transition">
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5 text-[#eeff00]"></i>
+                            Editor Lirik Manual & .LRC
+                        </span>
+                        <span class="text-[11px] text-white/50 group-open:hidden">Tampilkan</span>
+                        <span class="text-[11px] text-white/50 hidden group-open:inline">Sembunyikan</span>
+                    </summary>
+                    <div class="p-3.5 pt-1 space-y-2.5 border-t border-white/10">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-[11px] text-white/70 flex-wrap">
+                                <label for="beats-per-line-select" class="font-semibold">Teks Polos (Ketukan/Baris):</label>
+                                <select id="beats-per-line-select" class="bg-black/70 border border-white/20 rounded-lg px-2 py-1 text-[#eeff00] font-mono outline-none">
+                                    <option value="2">2 ketukan</option>
+                                    <option value="4" selected>4 ketukan (1 bar)</option>
+                                    <option value="8">8 ketukan (2 bar)</option>
+                                </select>
+                                <span class="text-white/40">|</span>
+                                <label for="pacing-bpm-input" class="font-semibold">Atau detik/baris:</label>
+                                <input id="pacing-bpm-input" type="number" min="1" max="15" step="0.5" value="3.2" class="w-14 bg-black/70 border border-white/20 rounded-lg px-2 py-1 text-center text-[#eeff00] font-mono outline-none">
+                            </div>
+                            <button id="btn-clear-lyrics" class="text-[11px] text-white/50 hover:text-white transition">Bersihkan</button>
+                        </div>
+                        <textarea id="manual-lyrics-input" rows="5" placeholder="[00:12.50] Contoh baris lirik format LRC&#10;[00:16.00] Atau cukup tempel teks biasa per baris&#10;Baris tanpa timestamp akan otomatis mengikuti BPM & ketukan/baris." class="w-full bg-black/70 border border-white/20 focus:border-[#eeff00] rounded-xl p-3 text-xs font-mono outline-none transition resize-y"></textarea>
+                    </div>
+                </details>
+
+                <!-- Status Feedback -->
+                <div id="lyrics-modal-msg" class="hidden text-xs px-3 py-2 rounded-xl font-medium"></div>
+
+                <!-- Modal Footer Actions -->
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button id="btn-cancel-lyrics-modal" class="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">
+                        Tutup
+                    </button>
+                    <button id="btn-apply-manual-lyrics" class="px-5 py-2.5 rounded-2xl bg-[#eeff00] hover:bg-yellow-300 text-black text-xs font-extrabold transition shadow-lg">
+                        Terapkan Lirik Manual
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Check if this window is the Second Screen popup
+        const urlParams = new URLSearchParams(window.location.search);
+        const isSecondScreen = urlParams.get('secondScreen') === '1';
+
+        // BroadcastChannel for Dual-Screen Sync
+        const syncChannel = new BroadcastChannel('spotify_claude_kinetic_sync');
+
+        // Visual Modes Configuration
+        const MODES = [
+            { id: 'acid', name: 'Acid Yellow', className: 'theme-acid' },
+            { id: 'grid', name: 'Tiled Grid', className: 'theme-grid' },
+            { id: 'radial', name: 'Radial Dark', className: 'theme-radial' },
+            { id: 'highlighter', name: 'Highlighter', className: 'theme-highlighter' },
+            { id: 'bluebox', name: 'Electric Blue Box', className: 'theme-bluebox' },
+            { id: 'crimson', name: 'Crimson Glow', className: 'theme-crimson' }
+        ];
+
+        // Built-in Demo Lyrics (Upbeat rhythmic timing for instant experience)
+        const DEMO_TRACK = {
+            title: "All I Ever Wanted (Demo)",
+            artist: "Spotify × Claude Kinetic Engine",
+            durationMs: 28000
+        };
+
+        const DEMO_LYRICS = [
+            { timeMs: 0, text: "You're all I ever wanted in my life" },
+            { timeMs: 2800, text: "Every single beat hits electric bright" },
+            { timeMs: 5600, text: "Flash of acid yellow in the midnight glow" },
+            { timeMs: 8400, text: "Watch the typography steal the show" },
+            { timeMs: 11200, text: "Say you never wanna let this moment fade" },
+            { timeMs: 14000, text: "Dancing on the grid of the sound we made" },
+            { timeMs: 16800, text: "Highlighted memories on every page" },
+            { timeMs: 19600, text: "Electric blue frames on the center stage" },
+            { timeMs: 22400, text: "We need each other like the night needs dawn" },
+            { timeMs: 25200, text: "Turn the volume up till the break of dawn" }
+        ];
+
+        // App State
+        const state = {
+            isPlaying: true,
+            autoCycle: true,
+            currentModeIdx: isSecondScreen ? 2 : 0, // Complementary default for 2nd screen
+            currentLineIdx: 0,
+            currentWordIdx: 0,
+            progressMs: 0,
+            durationMs: DEMO_TRACK.durationMs,
+            lyrics: DEMO_LYRICS,
+            isPlainLyrics: false,
+            bpm: 120,
+            beatsPerLine: 4,
+            syncOffsetMs: 0,
+            lastBeatIdx: -1,
+            trackTitle: DEMO_TRACK.title,
+            trackArtist: DEMO_TRACK.artist,
+            spotifyConnected: false,
+            spotifyToken: localStorage.getItem('sp_access_token') || null,
+            spotifyTrackId: null,
+            lastTick: performance.now(),
+            lastBroadcast: 0
+        };
+
+        // DOM Elements
+        const stage = document.getElementById('stage');
+        const bgLayer = document.getElementById('bg-layer');
+        const lyricLayer = document.getElementById('lyric-layer');
+        const hudTop = document.getElementById('hud-top');
+        const hudBottom = document.getElementById('hud-bottom');
+        const trackTitleEl = document.getElementById('track-title');
+        const trackArtistEl = document.getElementById('track-artist');
+        const progressBar = document.getElementById('progress-bar');
+        const timeCurrentEl = document.getElementById('time-current');
+        const timeDurationEl = document.getElementById('time-duration');
+        const statusDot = document.getElementById('status-dot');
+        const playIcon = document.getElementById('play-icon');
+        const playLabel = document.getElementById('play-label');
+        const autoCycleBtn = document.getElementById('btn-autocycle');
+        const modePills = document.querySelectorAll('.mode-pill');
+        const spotifyBtnLabel = document.getElementById('spotify-btn-label');
+        const bpmSlider = document.getElementById('bpm-slider');
+        const bpmInput = document.getElementById('bpm-input');
+        const beatDots = document.querySelectorAll('.beat-dot');
+        const beatNumberEl = document.getElementById('beat-number');
+        const offsetDisplayEl = document.getElementById('offset-display');
+        const beatsPerLineSelect = document.getElementById('beats-per-line-select');
+        // Format ms -> m:ss
+        function formatTime(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const m = Math.floor(totalSec / 60);
+            const s = totalSec % 60;
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        // Render Background Layer per mode
+        function renderBackgroundForMode(modeId, lineText) {
+            bgLayer.innerHTML = '';
+            const words = (lineText || 'MUSIC').replace(/[^\w\s']/g, '').split(/\s+/).filter(Boolean);
+            const focusWord = words[state.currentWordIdx % words.length] || words[0] || 'VIBE';
+
+            if (modeId === 'grid') {
+                const grid = document.createElement('div');
+                grid.className = 'grid-bg-layer';
+                for (let i = 0; i < 42; i++) {
+                    const span = document.createElement('span');
+                    span.className = 'grid-tile-word';
+                    span.textContent = focusWord;
+                    span.style.animationDelay = `${(i % 7) * 0.18}s`;
+                    grid.appendChild(span);
+                }
+                bgLayer.appendChild(grid);
+            } else if (modeId === 'radial') {
+                for (let i = 0; i < 24; i++) {
+                    const line = document.createElement('div');
+                    line.className = 'speed-line';
+                    line.style.setProperty('--angle', `${(i * 15)}deg`);
+                    line.style.animationDelay = `${(i * 0.08) % 1.4}s`;
+                    bgLayer.appendChild(line);
+                }
+            } else if (modeId === 'highlighter') {
+                const lorem = `The evening stayed quiet while the music hummed softly through the glass walls. Every single word lingered longer than expected as the rhythm shifted into the next verse. Around the room, shadows stretched across open pages waiting to be read aloud. `;
+                const p = document.createElement('div');
+                p.className = 'w-full h-full flex items-center justify-center p-8 sm:p-16 overflow-hidden';
+                p.innerHTML = `<div class="book-bg-text max-w-5xl">${lorem.repeat(3)}</div>`;
+                bgLayer.appendChild(p);
+            }
+        }
+
+        // Render Foreground Kinetic Lyric
+        function renderLyric(forceBg = false) {
+            const mode = MODES[state.currentModeIdx];
+            stage.className = `relative w-full h-full flex items-center justify-center overflow-hidden transition-colors duration-300 ${mode.className}`;
+
+            // Highlight active mode pill
+            modePills.forEach((pill, i) => {
+                if (i === state.currentModeIdx) {
+                    pill.classList.add('bg-[#eeff00]', 'text-black');
+                    pill.classList.remove('bg-white/10', 'text-white');
+                } else {
+                    pill.classList.remove('bg-[#eeff00]', 'text-black');
+                    pill.classList.add('bg-white/10', 'text-white');
+                }
+            });
+
+            const currentLineObj = state.lyrics[state.currentLineIdx] || { text: '...' };
+            const text = currentLineObj.text || '...';
+            const words = text.split(/\s+/).filter(Boolean);
+            const activeWord = words[state.currentWordIdx % words.length] || words[0] || '';
+
+            if (forceBg || mode.id === 'grid') {
+                renderBackgroundForMode(mode.id, text);
+            }
+
+            if (mode.id === 'acid') {
+                // Alternates between giant single-letter callout and massive bold word
+                const showGiantLetter = state.currentWordIdx % 3 === 1 && activeWord.length > 0;
+                if (showGiantLetter) {
+                    lyricLayer.innerHTML = `
+                        <div class="flex flex-col items-center justify-center gap-2">
+                            <div class="giant-letter anim-letter">${activeWord[0].toUpperCase()}</div>
+                            <div class="text-xl sm:text-3xl font-black tracking-tight text-[#1118ff] uppercase anim-pop">${activeWord}</div>
+                        </div>
+                    `;
+                } else {
+                    lyricLayer.innerHTML = `
+                        <div class="flex flex-col items-center gap-3">
+                            <div class="text-[clamp(3.2rem,11vw,9.5rem)] font-black leading-none tracking-tighter text-[#1118ff] anim-pop">${activeWord}</div>
+                            <div class="text-sm sm:text-xl font-bold text-black/80 max-w-2xl">${text}</div>
+                        </div>
+                    `;
+                }
+            } else if (mode.id === 'grid') {
+                lyricLayer.innerHTML = `
+                    <div class="px-8 py-5 rounded-3xl bg-white/90 border-4 border-[#0d1eff] shadow-2xl anim-pop">
+                        <div class="text-[clamp(2.6rem,8.5vw,7rem)] font-black tracking-tighter text-[#0d1eff] leading-none uppercase">${activeWord}</div>
+                    </div>
+                `;
+            } else if (mode.id === 'radial') {
+                const styledWords = words.map((w, idx) =>
+                    idx === (state.currentWordIdx % words.length)
+                        ? `<span class="text-[#eeff00] scale-110 inline-block mx-1.5 transition-transform">${w}</span>`
+                        : `<span class="opacity-70 inline-block mx-1.5">${w}</span>`
+                ).join(' ');
+                lyricLayer.innerHTML = `
+                    <div class="text-[clamp(2.2rem,6vw,5.2rem)] font-black leading-tight tracking-tight radial-glow-text anim-pop">${styledWords}</div>
+                `;
+            } else if (mode.id === 'highlighter') {
+                lyricLayer.innerHTML = `
+                    <div class="max-w-4xl text-[clamp(2rem,5vw,4.2rem)] leading-snug text-left bg-[#fbfaf6]/85 p-6 sm:p-10 rounded-3xl border border-black/10 shadow-xl">
+                        <span class="highlighter-mark">${text}</span>
+                    </div>
+                `;
+            } else if (mode.id === 'bluebox') {
+                const boxes = words.map((w, idx) => {
+                    const isAlt = idx % 2 === 1;
+                    const isCurrent = idx === (state.currentWordIdx % words.length);
+                    return `<span class="electric-word-box ${isAlt ? 'alt' : ''} ${isCurrent ? 'scale-110 anim-box' : 'opacity-85'} text-[clamp(1.6rem,4.5vw,3.6rem)] font-black tracking-tight m-1.5 sm:m-2.5">${w}</span>`;
+                }).join('');
+                lyricLayer.innerHTML = `<div class="flex flex-wrap items-center justify-center max-w-5xl">${boxes}</div>`;
+            } else if (mode.id === 'crimson') {
+                lyricLayer.innerHTML = `
+                    <div class="relative flex flex-col items-center justify-center">
+                        <div class="crimson-echo text-[clamp(3.2rem,11vw,9rem)] font-black tracking-tighter uppercase">${activeWord}</div>
+                        <div class="relative z-10 crimson-main text-[clamp(3.2rem,11vw,9rem)] font-black tracking-tighter uppercase anim-pop">${activeWord}</div>
+                        <div class="mt-4 text-base sm:text-2xl font-semibold text-white/80 tracking-wide">${text}</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Switch Mode Helper
+        function setMode(idx, broadcast = true) {
+            state.currentModeIdx = (idx + MODES.length) % MODES.length;
+            renderLyric(true);
+            if (broadcast && !isSecondScreen) {
+                broadcastState();
+            }
+        }
+        // Update Line & Word from current progressMs (with Fine Sync Offset applied)
+        function syncLyricPosition() {
+            const effectiveMs = Math.max(0, state.progressMs + state.syncOffsetMs);
+            let newLineIdx = 0;
+            for (let i = 0; i < state.lyrics.length; i++) {
+                if (effectiveMs >= state.lyrics[i].timeMs) {
+                    newLineIdx = i;
+                } else {
+                    break;
+                }
+            }
+
+            const lineChanged = newLineIdx !== state.currentLineIdx;
+            if (lineChanged) {
+                state.currentLineIdx = newLineIdx;
+                state.currentWordIdx = 0;
+                if (state.autoCycle && !isSecondScreen) {
+                    state.currentModeIdx = (state.currentModeIdx + 1) % MODES.length;
+                }
+                renderLyric(true);
+            } else {
+                // Proportional sub-beat / per-word timing across the exact line duration
+                const curLine = state.lyrics[state.currentLineIdx];
+                const nextLine = state.lyrics[state.currentLineIdx + 1];
+                const lineStart = curLine ? curLine.timeMs : 0;
+                const lineEnd = nextLine ? nextLine.timeMs : state.durationMs;
+                const lineDur = Math.max(400, lineEnd - lineStart);
+                const words = (curLine?.text || '').split(/\s+/).filter(Boolean);
+                if (words.length > 0) {
+                    const rel = Math.max(0, Math.min(1, (effectiveMs - lineStart) / lineDur));
+                    const newWordIdx = Math.min(words.length - 1, Math.floor(rel * words.length));
+                    if (newWordIdx !== state.currentWordIdx) {
+                        state.currentWordIdx = newWordIdx;
+                        renderLyric(false);
+                    }
+                }
+            }
+        }
+
+        // Broadcast current state to Second Screen
+        function broadcastState() {
+            syncChannel.postMessage({
+                type: 'SYNC_STATE',
+                payload: {
+                    isPlaying: state.isPlaying,
+                    progressMs: state.progressMs,
+                    durationMs: state.durationMs,
+                    lyrics: state.lyrics,
+                    currentLineIdx: state.currentLineIdx,
+                    currentWordIdx: state.currentWordIdx,
+                    bpm: state.bpm,
+                    syncOffsetMs: state.syncOffsetMs,
+                    // Use complementary visual mode on the second screen
+                    modeIdx: (state.currentModeIdx + 2) % MODES.length,
+                    trackTitle: state.trackTitle,
+                    trackArtist: state.trackArtist
+                }
+            });
+        }
+        // Trigger Visual Beat Pulse & Metronome Dots
+        function updateBeatVisual(nowMs) {
+            const beatDurationMs = 60000 / Math.max(40, Math.min(220, state.bpm));
+            const effectiveMs = Math.max(0, nowMs + state.syncOffsetMs);
+            const currentBeatIdx = Math.floor(effectiveMs / beatDurationMs);
+
+            if (currentBeatIdx !== state.lastBeatIdx) {
+                state.lastBeatIdx = currentBeatIdx;
+                const beatInBar = (currentBeatIdx % 4); // 0, 1, 2, 3
+                if (beatNumberEl) beatNumberEl.textContent = String(beatInBar + 1);
+                beatDots.forEach((dot, idx) => {
+                    dot.classList.remove('active', 'downbeat');
+                    if (idx === beatInBar) {
+                        dot.classList.add('active');
+                        if (beatInBar === 0) dot.classList.add('downbeat');
+                    }
+                });
+
+                // Subtle stage pulse synced to BPM
+                if (state.isPlaying) {
+                    stage.style.transform = beatInBar === 0 ? 'scale(1.015)' : 'scale(1.007)';
+                    setTimeout(() => { stage.style.transform = 'scale(1)'; }, 90);
+                }
+            }
+        }
+
+        // Main Animation Loop (True Timestamp-Locked via performance.now() delta)
+        function tick(now) {
+            const dt = now - state.lastTick;
+            state.lastTick = now;
+
+            if (state.isPlaying && !isSecondScreen) {
+                state.progressMs += dt;
+                if (state.progressMs >= state.durationMs) {
+                    if (!state.spotifyConnected) {
+                        state.progressMs = 0;
+                    } else {
+                        state.progressMs = state.durationMs;
+                    }
+                }
+                syncLyricPosition();
+            }
+
+            // Update BPM metronome pulse
+            updateBeatVisual(state.progressMs);
+
+            // Update Progress HUD
+            const pct = state.durationMs > 0 ? Math.min(100, (state.progressMs / state.durationMs) * 100) : 0;
+            progressBar.style.width = `${pct}%`;
+            timeCurrentEl.textContent = formatTime(state.progressMs);
+            timeDurationEl.textContent = formatTime(state.durationMs);
+
+            if (!isSecondScreen && now - state.lastBroadcast > 120) {
+                broadcastState();
+                state.lastBroadcast = now;
+            }
+
+            requestAnimationFrame(tick);
+        }
+
+        // Control Listeners
+        function togglePlay() {
+            state.isPlaying = !state.isPlaying;
+            playIcon.setAttribute('data-lucide', state.isPlaying ? 'pause' : 'play');
+            playLabel.textContent = state.isPlaying ? 'Jeda' : 'Putar';
+            lucide.createIcons();
+            broadcastState();
+        }
+
+        function nextLine() {
+            const nextIdx = (state.currentLineIdx + 1) % state.lyrics.length;
+            state.currentLineIdx = nextIdx;
+            state.currentWordIdx = 0;
+            state.progressMs = state.lyrics[nextIdx].timeMs;
+            if (state.autoCycle) state.currentModeIdx = (state.currentModeIdx + 1) % MODES.length;
+            renderLyric(true);
+            broadcastState();
+        }
+
+        function prevLine() {
+            const prevIdx = (state.currentLineIdx - 1 + state.lyrics.length) % state.lyrics.length;
+            state.currentLineIdx = prevIdx;
+            state.currentWordIdx = 0;
+            state.progressMs = state.lyrics[prevIdx].timeMs;
+            if (state.autoCycle) state.currentModeIdx = (state.currentModeIdx - 1 + MODES.length) % MODES.length;
+            renderLyric(true);
+            broadcastState();
+        }
+
+        document.getElementById('btn-play').addEventListener('click', togglePlay);
+        document.getElementById('btn-next').addEventListener('click', nextLine);
+        document.getElementById('btn-prev').addEventListener('click', prevLine);
+
+        autoCycleBtn.addEventListener('click', () => {
+            state.autoCycle = !state.autoCycle;
+            if (state.autoCycle) {
+                autoCycleBtn.classList.add('bg-[#eeff00]/20', 'border-[#eeff00]', 'text-[#eeff00]');
+                autoCycleBtn.classList.remove('bg-white/10', 'border-white/20', 'text-white/70');
+            } else {
+                autoCycleBtn.classList.remove('bg-[#eeff00]/20', 'border-[#eeff00]', 'text-[#eeff00]');
+                autoCycleBtn.classList.add('bg-white/10', 'border-white/20', 'text-white/70');
+            }
+        });
+
+        modePills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                setMode(parseInt(pill.dataset.mode, 10));
+            });
+        });
+
+        // Fullscreen Toggle
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+        document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+
+        // Open Second Screen Popup
+        document.getElementById('btn-second-screen').addEventListener('click', () => {
+            const url = `${window.location.origin}${window.location.pathname}?secondScreen=1`;
+            window.open(url, 'KineticSecondScreen', 'width=1280,height=720');
+        });
+
+        // Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+            else if (e.code === 'ArrowRight') nextLine();
+            else if (e.code === 'ArrowLeft') prevLine();
+            else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+            else if (e.key.toLowerCase() === 't') triggerTapTempo();
+            else if (['1','2','3','4','5','6'].includes(e.key)) {
+                setMode(parseInt(e.key, 10) - 1);
+            }
+        });
+
+        // BPM, Tap Tempo & Sync Offset Controls
+        function setBpm(val) {
+            const clamped = Math.max(40, Math.min(220, Math.round(val)));
+            state.bpm = clamped;
+            if (bpmSlider) bpmSlider.value = String(clamped);
+            if (bpmInput) bpmInput.value = String(clamped);
+
+            // Re-time plain-text lyrics immediately to stay locked to the new BPM
+            if (state.isPlainLyrics && state.lyrics.length > 0) {
+                const msPerLine = (60000 / state.bpm) * state.beatsPerLine;
+                state.lyrics = state.lyrics.map((line, idx) => ({
+                    timeMs: Math.round(idx * msPerLine),
+                    text: line.text
+                }));
+                state.durationMs = state.lyrics.length * msPerLine + 2000;
+            }
+            broadcastState();
+        }
+
+        if (bpmSlider) {
+            bpmSlider.addEventListener('input', (e) => setBpm(Number(e.target.value)));
+        }
+        if (bpmInput) {
+            bpmInput.addEventListener('change', (e) => setBpm(Number(e.target.value)));
+        }
+        if (beatsPerLineSelect) {
+            beatsPerLineSelect.addEventListener('change', (e) => {
+                state.beatsPerLine = parseInt(e.target.value, 10) || 4;
+                setBpm(state.bpm);
+            });
+        }
+
+        // Tap Tempo Engine (averages last 5 taps)
+        let tapTimestamps = [];
+        function triggerTapTempo() {
+            const now = performance.now();
+            if (tapTimestamps.length > 0 && now - tapTimestamps[tapTimestamps.length - 1] > 2500) {
+                tapTimestamps = [];
+            }
+            tapTimestamps.push(now);
+            if (tapTimestamps.length > 6) tapTimestamps.shift();
+            if (tapTimestamps.length >= 2) {
+                let totalDiff = 0;
+                for (let i = 1; i < tapTimestamps.length; i++) {
+                    totalDiff += tapTimestamps[i] - tapTimestamps[i - 1];
+                }
+                const avgMs = totalDiff / (tapTimestamps.length - 1);
+                setBpm(60000 / avgMs);
+            }
+        }
+        document.getElementById('btn-tap-tempo').addEventListener('click', triggerTapTempo);
+
+        // Nudge & Offset Sync Controls
+        function updateOffsetDisplay() {
+            if (offsetDisplayEl) {
+                offsetDisplayEl.textContent = `${state.syncOffsetMs > 0 ? '+' : ''}${state.syncOffsetMs}ms`;
+            }
+        }
+        document.getElementById('btn-offset-minus').addEventListener('click', () => {
+            state.syncOffsetMs = Math.max(-5000, state.syncOffsetMs - 100);
+            updateOffsetDisplay();
+            syncLyricPosition();
+            broadcastState();
+        });
+        document.getElementById('btn-offset-plus').addEventListener('click', () => {
+            state.syncOffsetMs = Math.min(5000, state.syncOffsetMs + 100);
+            updateOffsetDisplay();
+            syncLyricPosition();
+            broadcastState();
+        });
+        document.getElementById('btn-nudge-back').addEventListener('click', () => {
+            state.progressMs = Math.max(0, state.progressMs - 1000);
+            syncLyricPosition();
+            broadcastState();
+        });
+        document.getElementById('btn-nudge-fwd').addEventListener('click', () => {
+            state.progressMs = Math.min(state.durationMs, state.progressMs + 1000);
+            syncLyricPosition();
+            broadcastState();
+        });
+
+        // Auto-hiding HUD logic
+        let hudTimer;
+        function showHUD() {
+            hudTop.classList.remove('hud-top-hidden');
+            hudBottom.classList.remove('hud-hidden');
+            clearTimeout(hudTimer);
+            hudTimer = setTimeout(() => {
+                if (document.getElementById('spotify-modal').classList.contains('hidden')) {
+                    hudTop.classList.add('hud-top-hidden');
+                    hudBottom.classList.add('hud-hidden');
+                }
+            }, 3200);
+        }
+        window.addEventListener('mousemove', showHUD);
+        window.addEventListener('touchstart', showHUD);
+        showHUD();
+
+        // ============================================================
+        // Spotify OAuth 2.0 PKCE + LRCLIB Synced Lyrics
+        // ============================================================
+        const redirectUri = `${window.location.origin}${window.location.pathname}`;
+        const redirectUriInput = document.getElementById('redirect-uri-input');
+        const clientIdInput = document.getElementById('spotify-client-id');
+        const spotifyModal = document.getElementById('spotify-modal');
+        const modalMsg = document.getElementById('modal-msg');
+        const disconnectBtn = document.getElementById('btn-disconnect');
+
+        redirectUriInput.value = redirectUri;
+        clientIdInput.value = localStorage.getItem('sp_client_id') || '';
+
+        function showModalMsg(text, isError = false) {
+            modalMsg.textContent = text;
+            modalMsg.className = `text-xs px-3 py-2 rounded-xl font-medium ${isError ? 'bg-red-500/20 text-red-300 border border-red-500/30' : 'bg-[#1DB954]/20 text-[#1ed760] border border-[#1DB954]/30'}`;
+            modalMsg.classList.remove('hidden');
+        }
+
+        document.getElementById('btn-spotify-modal').addEventListener('click', () => {
+            spotifyModal.classList.remove('hidden');
+            spotifyModal.classList.add('flex');
+            disconnectBtn.classList.toggle('hidden', !state.spotifyToken);
+            showHUD();
+        });
+        document.getElementById('close-modal').addEventListener('click', () => {
+            spotifyModal.classList.add('hidden');
+            spotifyModal.classList.remove('flex');
+        });
+        document.getElementById('btn-cancel-modal').addEventListener('click', () => {
+            spotifyModal.classList.add('hidden');
+            spotifyModal.classList.remove('flex');
+        });
+
+        document.getElementById('btn-copy-uri').addEventListener('click', () => {
+            redirectUriInput.select();
+            document.execCommand('copy');
+            showModalMsg('Redirect URI berhasil disalin ke clipboard!');
+        });
+
+        disconnectBtn.addEventListener('click', () => {
+            localStorage.removeItem('sp_access_token');
+            localStorage.removeItem('sp_code_verifier');
+            state.spotifyToken = null;
+            state.spotifyConnected = false;
+            state.lyrics = DEMO_LYRICS;
+            state.trackTitle = DEMO_TRACK.title;
+            state.trackArtist = DEMO_TRACK.artist;
+            state.durationMs = DEMO_TRACK.durationMs;
+            state.progressMs = 0;
+            trackTitleEl.textContent = state.trackTitle;
+            trackArtistEl.textContent = state.trackArtist;
+            spotifyBtnLabel.textContent = 'Connect Spotify';
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-lime-400 animate-pulse shrink-0';
+            disconnectBtn.classList.add('hidden');
+            showModalMsg('Koneksi Spotify diputuskan. Kembali ke Mode Demo.');
+        });
+
+        // PKCE Helpers
+        function generateRandomString(length) {
+            const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            const values = crypto.getRandomValues(new Uint8Array(length));
+            return values.reduce((acc, x) => acc + possible[x % possible.length], '');
+        }
+        async function sha256(plain) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(plain);
+            return window.crypto.subtle.digest('SHA-256', data);
+        }
+        function base64encode(input) {
+            return btoa(String.fromCharCode(...new Uint8Array(input)))
+                .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+        }
+
+        document.getElementById('btn-start-oauth').addEventListener('click', async () => {
+            const clientId = clientIdInput.value.trim();
+            if (!clientId) {
+                showModalMsg('Masukkan Spotify Client ID terlebih dahulu.', true);
+                return;
+            }
+            localStorage.setItem('sp_client_id', clientId);
+            const codeVerifier = generateRandomString(64);
+            localStorage.setItem('sp_code_verifier', codeVerifier);
+            const hashed = await sha256(codeVerifier);
+            const codeChallenge = base64encode(hashed);
+
+            const authUrl = new URL('https://accounts.spotify.com/authorize');
+            authUrl.search = new URLSearchParams({
+                response_type: 'code',
+                client_id: clientId,
+                scope: 'user-read-currently-playing user-read-playback-state',
+                code_challenge_method: 'S256',
+                code_challenge: codeChallenge,
+                redirect_uri: redirectUri
+            }).toString();
+
+            window.location.href = authUrl.toString();
+        });
+
+        // Exchange OAuth Code for Token if present in URL
+        async function handleOAuthCallback() {
+            const code = urlParams.get('code');
+            if (!code) return;
+            const clientId = localStorage.getItem('sp_client_id');
+            const codeVerifier = localStorage.getItem('sp_code_verifier');
+            if (!clientId || !codeVerifier) return;
+
+            try {
+                const res = await fetch('https://accounts.spotify.com/api/token', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        client_id: clientId,
+                        grant_type: 'authorization_code',
+                        code,
+                        redirect_uri: redirectUri,
+                        code_verifier: codeVerifier
+                    })
+                });
+                const data = await res.json();
+                if (data.access_token) {
+                    state.spotifyToken = data.access_token;
+                    localStorage.setItem('sp_access_token', data.access_token);
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                    startSpotifyPolling();
+                }
+            } catch (err) {
+                console.error('OAuth token error:', err);
+            }
+        }
+
+        // Parse LRC formatted synced lyrics
+        function parseLRC(lrcText) {
+            const lines = lrcText.split('\n');
+            const result = [];
+            const regex = /\[(\d{2}):(\d{2})(?:\.(\d{2,3}))?\](.*)/;
+            for (const line of lines) {
+                const match = line.match(regex);
+                if (match) {
+                    const min = parseInt(match[1], 10);
+                    const sec = parseInt(match[2], 10);
+                    const ms = match[3] ? parseInt(match[3].padEnd(3, '0'), 10) : 0;
+                    const text = match[4].trim();
+                    if (text) result.push({ timeMs: (min * 60 + sec) * 1000 + ms, text });
+                }
+            }
+            return result;
+        }
+
+        // Fetch synced lyrics from LRCLIB
+        async function fetchLRCLib(trackName, artistName, durationSec) {
+            try {
+                const url = `https://lrclib.net/api/get?track_name=${encodeURIComponent(trackName)}&artist_name=${encodeURIComponent(artistName)}&duration=${Math.round(durationSec)}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Not found');
+                const data = await res.json();
+                if (data.syncedLyrics) {
+                    const parsed = parseLRC(data.syncedLyrics);
+                    if (parsed.length > 0) return parsed;
+                }
+            } catch (e) {
+                console.warn('LRCLIB fallback:', e);
+            }
+            return [{ timeMs: 0, text: `${trackName} — ${artistName}` }, { timeMs: 4000, text: 'Lirik tersinkronisasi tidak ditemukan di LRCLIB' }];
+        }
+
+        // Poll Spotify Currently Playing API
+        async function pollSpotify() {
+            if (!state.spotifyToken || isSecondScreen) return;
+            try {
+                const res = await fetch('https://api.spotify.com/v1/me/player/currently-playing', {
+                    headers: { Authorization: `Bearer ${state.spotifyToken}` }
+                });
+                if (res.status === 401) {
+                    localStorage.removeItem('sp_access_token');
+                    state.spotifyToken = null;
+                    state.spotifyConnected = false;
+                    spotifyBtnLabel.textContent = 'Connect Spotify';
+                    return;
+                }
+                if (res.status === 204 || !res.ok) return;
+                const data = await res.json();
+                if (!data?.item) return;
+
+                state.spotifyConnected = true;
+                spotifyBtnLabel.textContent = 'Spotify Aktif';
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-[#1DB954] shrink-0';
+
+                const track = data.item;
+                const artistNames = track.artists.map(a => a.name).join(', ');
+                state.isPlaying = data.is_playing;
+                state.progressMs = data.progress_ms || 0;
+                state.durationMs = track.duration_ms || 180000;
+                state.trackTitle = track.name;
+                state.trackArtist = artistNames;
+
+                trackTitleEl.textContent = state.trackTitle;
+                trackArtistEl.textContent = state.trackArtist;
+
+                if (track.id !== state.spotifyTrackId) {
+                    state.spotifyTrackId = track.id;
+                    state.lyrics = await fetchLRCLib(track.name, track.artists[0]?.name || '', state.durationMs / 1000);
+                    state.currentLineIdx = 0;
+                    state.currentWordIdx = 0;
+                    renderLyric(true);
+                }
+            } catch (err) {
+                console.error('Spotify poll error:', err);
+            }
+        }
+
+        function startSpotifyPolling() {
+            pollSpotify();
+            setInterval(pollSpotify, 2500);
+        }
+
+        // Initial Render & Startup
+        renderLyric(true);
+        handleOAuthCallback();
+        if (state.spotifyToken && !isSecondScreen) {
+            startSpotifyPolling();
+        }
+        requestAnimationFrame(tick);
+
+        // ============================================================
+        // Fitur Tambahan: Spotify Embed, Link oEmbed + LRCLIB & Lirik Manual
+        // ============================================================
+        const FEATURED_TRACK_ID = '35o9a4iAfLl5jRmqMX9c1D';
+        const FEATURED_TRACK_URL = `https://open.spotify.com/intl-id/track/${FEATURED_TRACK_ID}`;
+
+        const embedContainer = document.getElementById('embed-container');
+        const embedIframe = document.getElementById('spotify-embed-iframe');
+        const lyricsModal = document.getElementById('lyrics-modal');
+        const spotifyLinkInput = document.getElementById('spotify-link-input');
+        const lrclibSearchInput = document.getElementById('lrclib-search-input');
+        const lrclibResultsEl = document.getElementById('lrclib-results');
+        const manualLyricsDetails = document.getElementById('manual-lyrics-details');
+        const manualLyricsInput = document.getElementById('manual-lyrics-input');
+        const pacingBpmInput = document.getElementById('pacing-bpm-input');
+        const lyricsModalMsg = document.getElementById('lyrics-modal-msg');
+
+        if (isSecondScreen) {
+            document.getElementById('btn-embed-toggle').classList.add('hidden');
+            document.getElementById('btn-lyrics-modal').classList.add('hidden');
+        }
+
+        function showLyricsMsg(text, isError = false) {
+            lyricsModalMsg.textContent = text;
+            lyricsModalMsg.className = `text-xs px-3 py-2 rounded-xl font-medium ${isError ? 'bg-red-500/20 text-red-300 border border-red-500/30' : 'bg-[#1DB954]/20 text-[#1ed760] border border-[#1DB954]/30'}`;
+            lyricsModalMsg.classList.remove('hidden');
+        }
+
+        // Supports https://open.spotify.com/track/ID, /intl-id/track/ID, and spotify:track:ID
+        function extractSpotifyTrackId(urlOrId) {
+            const cleaned = (urlOrId || '').trim();
+            const uriMatch = cleaned.match(/spotify:track:([a-zA-Z0-9]{22})/i);
+            if (uriMatch) return uriMatch[1];
+            const urlMatch = cleaned.match(/track\/([a-zA-Z0-9]{22})/i);
+            if (urlMatch) return urlMatch[1];
+            if (/^[a-zA-Z0-9]{22}$/.test(cleaned)) return cleaned;
+            return null;
+        }
+
+        function setEmbedTrack(trackId, show = true) {
+            embedIframe.src = `https://open.spotify.com/embed/track/${trackId}?utm_source=generator&theme=0`;
+            if (show) embedContainer.classList.remove('hidden');
+        }
+
+        document.getElementById('btn-embed-toggle').addEventListener('click', () => {
+            embedContainer.classList.toggle('hidden');
+            showHUD();
+        });
+        document.getElementById('btn-close-embed').addEventListener('click', () => {
+            embedContainer.classList.add('hidden');
+        });
+
+        document.getElementById('btn-lyrics-modal').addEventListener('click', () => {
+            lyricsModal.classList.remove('hidden');
+            lyricsModal.classList.add('flex');
+            if (!spotifyLinkInput.value) spotifyLinkInput.value = FEATURED_TRACK_URL;
+            showHUD();
+        });
+        document.getElementById('close-lyrics-modal').addEventListener('click', () => {
+            lyricsModal.classList.add('hidden');
+            lyricsModal.classList.remove('flex');
+        });
+        document.getElementById('btn-cancel-lyrics-modal').addEventListener('click', () => {
+            lyricsModal.classList.add('hidden');
+            lyricsModal.classList.remove('flex');
+        });
+        document.getElementById('btn-clear-lyrics').addEventListener('click', () => {
+            manualLyricsInput.value = '';
+        });
+
+        // Parse LRC atau Teks Biasa per baris menjadi format visualizer
+        function parseManualLyrics(rawText) {
+            const lrcParsed = parseLRC(rawText);
+            if (lrcParsed.length > 0) {
+                state.isPlainLyrics = false;
+                return lrcParsed;
+            }
+
+            state.isPlainLyrics = true;
+            const msPerLine = (60000 / state.bpm) * (state.beatsPerLine || 4);
+            const plainLines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+            return plainLines.map((text, idx) => ({
+                timeMs: Math.round(idx * msPerLine),
+                text
+            }));
+        }
+
+        // Apply a selected LRCLIB track result
+        function applyLRCLibItem(item) {
+            state.trackTitle = item.trackName || item.name || 'Lagu LRCLIB';
+            state.trackArtist = item.artistName || 'Artis';
+            trackTitleEl.textContent = state.trackTitle;
+            trackArtistEl.textContent = state.trackArtist;
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-[#1DB954] shrink-0';
+
+            if (item.syncedLyrics) {
+                const parsed = parseLRC(item.syncedLyrics);
+                if (parsed.length > 0) {
+                    state.lyrics = parsed;
+                    state.durationMs = (item.duration || Math.ceil(parsed[parsed.length - 1].timeMs / 1000) + 5) * 1000;
+                    manualLyricsInput.value = item.syncedLyrics;
+                    state.progressMs = 0;
+                    state.currentLineIdx = 0;
+                    state.currentWordIdx = 0;
+                    state.isPlaying = true;
+                    renderLyric(true);
+                    broadcastState();
+                    showLyricsMsg(`Lirik sinkron dimuat: "${state.trackTitle}" — ${state.trackArtist}`);
+                    return true;
+                }
+            }
+
+            if (item.plainLyrics) {
+                const parsedPlain = parseManualLyrics(item.plainLyrics);
+                state.lyrics = parsedPlain;
+                state.durationMs = (item.duration || parsedPlain.length * (parseFloat(pacingBpmInput.value) || 3.2)) * 1000;
+                manualLyricsInput.value = item.plainLyrics;
+                state.progressMs = 0;
+                state.currentLineIdx = 0;
+                state.currentWordIdx = 0;
+                state.isPlaying = true;
+                renderLyric(true);
+                broadcastState();
+                showLyricsMsg(`Lirik teks (tanpa timestamp) dimuat: "${state.trackTitle}" — ${state.trackArtist}`);
+                return true;
+            }
+            return false;
+        }
+
+        // Direct LRCLIB Search
+        async function searchLRCLibDirect(query) {
+            const q = (query || '').trim();
+            if (!q) {
+                showLyricsMsg('Ketik judul lagu atau nama artis terlebih dahulu.', true);
+                return;
+            }
+            lrclibResultsEl.innerHTML = '<div class="text-xs text-white/50 py-2">Mencari di LRCLIB...</div>';
+            lrclibResultsEl.classList.remove('hidden');
+            try {
+                const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
+                if (!res.ok) throw new Error('Gagal terhubung ke LRCLIB');
+                const results = await res.json();
+                if (!Array.isArray(results) || results.length === 0) {
+                    lrclibResultsEl.innerHTML = '<div class="text-xs text-red-300 py-2">Tidak ditemukan lagu yang cocok.</div>';
+                    return;
+                }
+                lrclibResultsEl.innerHTML = '';
+                results.slice(0, 12).forEach(item => {
+                    const hasSynced = Boolean(item.syncedLyrics);
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full text-left px-3 py-2 rounded-xl bg-black/50 hover:bg-white/15 border border-white/10 transition flex items-center justify-between gap-2';
+                    btn.innerHTML = `
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white truncate">${item.trackName || item.name}</div>
+                            <div class="text-[11px] text-white/60 truncate">${item.artistName} ${item.duration ? '• ' + formatTime(item.duration * 1000) : ''}</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${hasSynced ? 'bg-[#1DB954]/20 text-[#1ed760] border border-[#1DB954]/40' : 'bg-white/10 text-white/70'}">
+                            ${hasSynced ? 'SYNCED' : 'PLAIN'}
+                        </span>
+                    `;
+                    btn.addEventListener('click', () => applyLRCLibItem(item));
+                    lrclibResultsEl.appendChild(btn);
+                });
+                showLyricsMsg(`Ditemukan ${results.length} hasil. Klik salah satu lagu di atas untuk memuat liriknya.`);
+            } catch (err) {
+                console.warn('LRCLIB search error:', err);
+                lrclibResultsEl.innerHTML = '<div class="text-xs text-red-300 py-2">Gagal mengambil data dari LRCLIB. Coba tempel lirik manual.</div>';
+                showLyricsMsg('Terjadi kendala koneksi ke LRCLIB.', true);
+            }
+        }
+
+        // Fetch metadata via Spotify public oEmbed + search synced lyrics on LRCLIB
+        async function loadSpotifyTrackByUrl(rawUrl) {
+            const trackId = extractSpotifyTrackId(rawUrl);
+            if (!trackId) {
+                showLyricsMsg('Link Spotify tidak valid. Gunakan link seperti https://open.spotify.com/track/{ID} atau spotify:track:{ID}.', true);
+                return;
+            }
+
+            const canonicalUrl = `https://open.spotify.com/track/${trackId}`;
+            setEmbedTrack(trackId, true);
+            showLyricsMsg('Mengambil info lagu dari Spotify oEmbed...');
+
+            let songTitle = `Spotify Track (${trackId})`;
+            let artistName = 'Spotify Embed';
+
+            try {
+                const oembedRes = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(canonicalUrl)}`);
+                if (oembedRes.ok) {
+                    const oembedData = await oembedRes.json();
+                    if (oembedData.title) {
+                        songTitle = oembedData.title;
+                        const parts = songTitle.split(/\s-\s(?:song|track)\sby\s/i);
+                        if (parts.length === 2) {
+                            songTitle = parts[0].trim();
+                            artistName = parts[1].trim();
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('oEmbed gagal:', e);
+            }
+
+            state.trackTitle = songTitle;
+            state.trackArtist = artistName;
+            trackTitleEl.textContent = state.trackTitle;
+            trackArtistEl.textContent = state.trackArtist;
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-[#1DB954] shrink-0';
+
+            const searchQuery = artistName !== 'Spotify Embed' ? `${songTitle} ${artistName}` : songTitle;
+            lrclibSearchInput.value = searchQuery;
+            showLyricsMsg(`Mencari lirik sinkron di LRCLIB untuk "${songTitle}"...`);
+
+            try {
+                const lrcRes = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(searchQuery)}`);
+                if (lrcRes.ok) {
+                    const results = await lrcRes.json();
+                    const found = results.find(r => r.syncedLyrics) || results[0];
+                    if (found && applyLRCLibItem(found)) {
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('LRCLIB search error:', err);
+            }
+
+            manualLyricsDetails.open = true;
+            showLyricsMsg(`Info lagu dimuat & Embed siap diputar. Lirik belum ditemukan otomatis — gunakan kotak pencarian atau tempel lirik di editor manual.`, true);
+        }
+
+        document.getElementById('btn-load-featured').addEventListener('click', () => {
+            spotifyLinkInput.value = FEATURED_TRACK_URL;
+            loadSpotifyTrackByUrl(FEATURED_TRACK_URL);
+        });
+
+        document.getElementById('btn-fetch-spotify-link').addEventListener('click', () => {
+            loadSpotifyTrackByUrl(spotifyLinkInput.value);
+        });
+
+        document.getElementById('btn-search-lrclib').addEventListener('click', () => {
+            searchLRCLibDirect(lrclibSearchInput.value);
+        });
+
+        lrclibSearchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') searchLRCLibDirect(lrclibSearchInput.value);
+        });
+
+        document.querySelectorAll('.preset-search-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const q = btn.dataset.preset;
+                lrclibSearchInput.value = q;
+                searchLRCLibDirect(q);
+            });
+        });
+
+        document.getElementById('btn-apply-manual-lyrics').addEventListener('click', () => {
+            const raw = manualLyricsInput.value.trim();
+            if (!raw) {
+                manualLyricsDetails.open = true;
+                showLyricsMsg('Tempelkan lirik (.lrc atau teks biasa) terlebih dahulu.', true);
+                return;
+            }
+            const parsed = parseManualLyrics(raw);
+            if (parsed.length === 0) {
+                showLyricsMsg('Tidak ada baris lirik yang valid.', true);
+                return;
+            }
+            state.lyrics = parsed;
+            state.durationMs = parsed[parsed.length - 1].timeMs + 4000;
+            state.progressMs = 0;
+            state.currentLineIdx = 0;
+            state.currentWordIdx = 0;
+            state.isPlaying = true;
+            playIcon.setAttribute('data-lucide', 'pause');
+            playLabel.textContent = 'Jeda';
+            lucide.createIcons();
+            renderLyric(true);
+            broadcastState();
+            showLyricsMsg(`Berhasil menerapkan ${parsed.length} baris lirik ke visualizer!`);
+        });
+    </script>
+</body>
+</html>
